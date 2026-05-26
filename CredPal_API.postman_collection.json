@@ -22,7 +22,7 @@
   "item": [
 
     {
-      "name": "🟢 Health",
+      "name": "Health",
       "item": [
         {
           "name": "Health Check",
@@ -35,7 +35,7 @@
     },
 
     {
-      "name": "🔐 Auth",
+      "name": "Auth",
       "item": [
         {
           "name": "Register — Wholesaler",
@@ -164,7 +164,7 @@
     },
 
     {
-      "name": "🤝 Relationships",
+      "name": "Relationships",
       "item": [
         {
           "name": "Supplier Invites Retailer",
@@ -238,7 +238,7 @@
     },
 
     {
-      "name": "📦 Products",
+      "name": "Products",
       "item": [
         {
           "name": "Create Product",
@@ -342,7 +342,7 @@
     },
 
     {
-      "name": "🛒 Orders",
+      "name": "Orders",
       "item": [
         {
           "name": "Place Credit Order",
@@ -435,7 +435,7 @@
     },
 
     {
-      "name": "💳 Credit Accounts",
+      "name": "Credit Accounts",
       "item": [
         {
           "name": "List My Credit Accounts (Supplier)",
@@ -525,7 +525,7 @@
     },
 
     {
-      "name": "💰 Payments",
+      "name": "Payments",
       "item": [
         {
           "name": "Submit Payment — Bank Transfer",
@@ -622,7 +622,7 @@
     },
 
     {
-      "name": "⚠️ Disputes",
+      "name": "Disputes",
       "item": [
         {
           "name": "Raise Dispute (Order)",
@@ -717,7 +717,7 @@
     },
 
     {
-      "name": "🔔 Notifications",
+      "name": "Notifications",
       "item": [
         {
           "name": "Get All Notifications",
@@ -755,7 +755,7 @@
     },
 
     {
-      "name": "📊 Analytics",
+      "name": "Analytics",
       "item": [
         {
           "name": "Supplier Dashboard",
@@ -801,7 +801,7 @@
     },
 
     {
-      "name": "🛡️ Guarantors",
+      "name": "Guarantors",
       "item": [
         {
           "name": "Add Guarantor",
@@ -838,7 +838,7 @@
     },
 
     {
-      "name": "👑 Admin",
+      "name": "Admin",
       "item": [
         {
           "name": "List All Users",
