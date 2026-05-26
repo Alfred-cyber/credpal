@@ -1,0 +1,899 @@
+{
+  "info": {
+    "name": "CredPal API",
+    "description": "Complete API collection for CredPal — Credit-Based Product Distribution Platform.\n\nBase URL: http://localhost/credpal\n\nWorkflow:\n1. Register as wholesaler → get token\n2. Register as retailer → get token\n3. Wholesaler invites retailer (POST /relationships)\n4. Retailer accepts (PATCH /relationships/{id}/respond)\n5. Wholesaler creates products\n6. Retailer places order\n7. Wholesaler confirms + dispatches → OTP generated\n8. Retailer confirms delivery with OTP → debt recorded\n9. Retailer submits payment\n10. Wholesaler confirms payment",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",          "value": "http://localhost/credpal" },
+    { "key": "supplier_token",    "value": "" },
+    { "key": "retailer_token",    "value": "" },
+    { "key": "admin_token",       "value": "" },
+    { "key": "supplier_id",       "value": "" },
+    { "key": "retailer_id",       "value": "" },
+    { "key": "relationship_id",   "value": "" },
+    { "key": "product_id",        "value": "" },
+    { "key": "order_id",          "value": "" },
+    { "key": "payment_id",        "value": "" },
+    { "key": "dispute_id",        "value": "" },
+    { "key": "credit_account_id", "value": "" },
+    { "key": "delivery_otp",      "value": "" }
+  ],
+  "item": [
+
+    {
+      "name": "🟢 Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register — Wholesaler",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('supplier_token', r.data.token); pm.collectionVariables.set('supplier_id', r.data.user.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/register" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alaba Global Supplies\",\n  \"email\": \"alaba@supplier.com\",\n  \"phone\": \"08011111111\",\n  \"password\": \"secret123\",\n  \"role\": \"wholesaler\",\n  \"business_name\": \"Alaba Global Supplies Ltd\",\n  \"state\": \"Lagos\",\n  \"lga\": \"Ojo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register — Retailer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('retailer_token', r.data.token); pm.collectionVariables.set('retailer_id', r.data.user.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/register" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mama Titi Stores\",\n  \"email\": \"titi@retailer.com\",\n  \"phone\": \"08022222222\",\n  \"password\": \"secret123\",\n  \"role\": \"retailer\",\n  \"business_name\": \"Mama Titi General Stores\",\n  \"state\": \"Lagos\",\n  \"lga\": \"Surulere\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login — Wholesaler",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('supplier_token', r.data.token); pm.collectionVariables.set('supplier_id', r.data.user.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alaba@supplier.com\",\n  \"password\": \"secret123\"\n}" }
+          }
+        },
+        {
+          "name": "Login — Retailer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('retailer_token', r.data.token); pm.collectionVariables.set('retailer_id', r.data.user.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"titi@retailer.com\",\n  \"password\": \"secret123\"\n}" }
+          }
+        },
+        {
+          "name": "Login — Admin",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('admin_token', r.data.token); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@credpal.local\",\n  \"password\": \"password\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/auth/me" }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/me" },
+            "body": { "mode": "raw", "raw": "{\n  \"business_name\": \"Alaba Global Supplies & Distribution Ltd\",\n  \"address\": \"No 5 Trade Fair Complex, Ojo, Lagos\"\n}" }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/change-password" },
+            "body": { "mode": "raw", "raw": "{\n  \"current_password\": \"secret123\",\n  \"new_password\": \"newsecret456\"\n}" }
+          }
+        },
+        {
+          "name": "Set Transaction PIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/set-pin" },
+            "body": { "mode": "raw", "raw": "{\n  \"pin\": \"1234\",\n  \"password\": \"secret123\"\n}" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/auth/logout" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🤝 Relationships",
+      "item": [
+        {
+          "name": "Supplier Invites Retailer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success && r.data && r.data.id){ pm.collectionVariables.set('relationship_id', r.data.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/relationships" },
+            "body": { "mode": "raw", "raw": "{\n  \"partner_id\": {{retailer_id}}\n}" }
+          }
+        },
+        {
+          "name": "Retailer Accepts Link",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/relationships/{{relationship_id}}/respond" },
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"accept\",\n  \"credit_limit\": 200000\n}" }
+          }
+        },
+        {
+          "name": "Retailer Declines Link",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/relationships/{{relationship_id}}/respond" },
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"decline\"\n}" }
+          }
+        },
+        {
+          "name": "My Relationships (Supplier view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/relationships" }
+          }
+        },
+        {
+          "name": "My Relationships (Retailer view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/relationships" }
+          }
+        },
+        {
+          "name": "Update Credit Limit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/relationships/{{relationship_id}}/credit-limit" },
+            "body": { "mode": "raw", "raw": "{\n  \"credit_limit\": 500000\n}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📦 Products",
+      "item": [
+        {
+          "name": "Create Product",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('product_id', r.data.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/products" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Indomie Noodles (Carton)\",\n  \"description\": \"70g x 40 packs per carton\",\n  \"unit\": \"carton\",\n  \"cash_price\": 4500,\n  \"credit_price\": 4800,\n  \"stock_qty\": 500,\n  \"category\": \"Food & Beverages\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Product 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/products" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Peak Milk (Carton)\",\n  \"description\": \"160g x 12 tins\",\n  \"unit\": \"carton\",\n  \"cash_price\": 9500,\n  \"credit_price\": 10200,\n  \"stock_qty\": 200,\n  \"category\": \"Dairy\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Products (Supplier view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/products?page=1&per_page=20" }
+          }
+        },
+        {
+          "name": "List Products (Retailer view — from linked suppliers)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/products" }
+          }
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/products?search=noodles&category=Food+%26+Beverages" }
+          }
+        },
+        {
+          "name": "Get Single Product",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/products/{{product_id}}" }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/products/{{product_id}}" },
+            "body": { "mode": "raw", "raw": "{\n  \"stock_qty\": 480,\n  \"credit_price\": 5000\n}" }
+          }
+        },
+        {
+          "name": "Deactivate Product",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/products/{{product_id}}/status" },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"inactive\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/products/{{product_id}}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🛒 Orders",
+      "item": [
+        {
+          "name": "Place Credit Order",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('order_id', r.data.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/orders" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"due_date\": \"2025-08-30\",\n  \"notes\": \"Please deliver before noon\",\n  \"items\": [\n    { \"product_id\": {{product_id}}, \"qty\": 10 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "List Orders (Supplier view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/orders?status=pending" }
+          }
+        },
+        {
+          "name": "List Orders (Retailer view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/orders" }
+          }
+        },
+        {
+          "name": "Get Single Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/orders/{{order_id}}" }
+          }
+        },
+        {
+          "name": "Supplier Confirms Order",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/orders/{{order_id}}/confirm" }
+          }
+        },
+        {
+          "name": "Supplier Dispatches Order (generates OTP)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success && r.data && r.data.otp){ pm.collectionVariables.set('delivery_otp', r.data.otp); console.log('Delivery OTP:', r.data.otp); }"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/orders/{{order_id}}/dispatch" },
+            "body": { "mode": "raw", "raw": "{\n  \"dispatch_notes\": \"Dispatched via Uber delivery — tracking: UB-12345\"\n}" }
+          }
+        },
+        {
+          "name": "Retailer Confirms Delivery (OTP)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/orders/{{order_id}}/deliver" },
+            "body": { "mode": "raw", "raw": "{\n  \"otp\": \"{{delivery_otp}}\"\n}" }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/orders/{{order_id}}/cancel" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "💳 Credit Accounts",
+      "item": [
+        {
+          "name": "List My Credit Accounts (Supplier)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success && r.data && r.data.length > 0){ pm.collectionVariables.set('credit_account_id', r.data[0].id); }"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts" }
+          }
+        },
+        {
+          "name": "List My Credit Accounts (Retailer)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts" }
+          }
+        },
+        {
+          "name": "Get Account with Specific Partner",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts/with/{{supplier_id}}" }
+          }
+        },
+        {
+          "name": "Get Account Details + Ledger",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts/{{credit_account_id}}" }
+          }
+        },
+        {
+          "name": "Get Full Transaction Ledger",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts/{{credit_account_id}}/transactions?page=1&per_page=50" }
+          }
+        },
+        {
+          "name": "Freeze Account",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts/{{credit_account_id}}/freeze" }
+          }
+        },
+        {
+          "name": "Unfreeze Account",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/credit-accounts/{{credit_account_id}}/unfreeze" }
+          }
+        },
+        {
+          "name": "Manual Balance Adjustment (Credit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/credit-accounts/{{credit_account_id}}/manual-adjustment" },
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 5000,\n  \"type\": \"credit\",\n  \"description\": \"Goodwill discount applied for loyal customer\"\n}" }
+          }
+        },
+        {
+          "name": "Manual Balance Adjustment (Debit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/credit-accounts/{{credit_account_id}}/manual-adjustment" },
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 2000,\n  \"type\": \"debit\",\n  \"description\": \"Logistics surcharge for remote delivery\"\n}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "💰 Payments",
+      "item": [
+        {
+          "name": "Submit Payment — Bank Transfer",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('payment_id', r.data.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/payments" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"amount\": 20000,\n  \"method\": \"bank_transfer\",\n  \"reference_number\": \"TXN202505120001\",\n  \"buyer_note\": \"Part payment for May orders\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Submit Payment — Cash",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/payments" },
+            "body": { "mode": "raw", "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"amount\": 10000,\n  \"method\": \"cash\",\n  \"buyer_note\": \"Cash paid at warehouse\"\n}" }
+          }
+        },
+        {
+          "name": "Submit Payment — POS",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/payments" },
+            "body": { "mode": "raw", "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"amount\": 15000,\n  \"method\": \"pos\",\n  \"reference_number\": \"POS-RECEIPT-77442\",\n  \"buyer_note\": \"POS payment at store\"\n}" }
+          }
+        },
+        {
+          "name": "List Payments (Supplier view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/payments?status=pending" }
+          }
+        },
+        {
+          "name": "List Payments (Retailer view)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/payments" }
+          }
+        },
+        {
+          "name": "Get Single Payment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/payments/{{payment_id}}" }
+          }
+        },
+        {
+          "name": "Confirm Payment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/payments/{{payment_id}}/confirm" },
+            "body": { "mode": "raw", "raw": "{\n  \"supplier_note\": \"Confirmed. Bank credit received.\"\n}" }
+          }
+        },
+        {
+          "name": "Reject Payment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/payments/{{payment_id}}/reject" },
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Bank transfer reference not found in our records. Please reconfirm.\"\n}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "⚠️ Disputes",
+      "item": [
+        {
+          "name": "Raise Dispute (Order)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "var r = pm.response.json();",
+            "if(r.success){ pm.collectionVariables.set('dispute_id', r.data.id); }"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/disputes" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": {{order_id}},\n  \"type\": \"wrong_quantity\",\n  \"description\": \"I ordered 10 cartons of Indomie but only received 8. The delivery man confirmed 8 on his waybill as well. Please review and adjust my balance accordingly.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Raise Dispute (Payment not credited)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/disputes" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_id\": {{payment_id}},\n  \"type\": \"payment_not_credited\",\n  \"description\": \"I made a bank transfer of ₦20,000 on May 12th (ref: TXN202505120001) but it has not been credited on your platform. I have attached my bank statement.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Disputes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/disputes?status=open" }
+          }
+        },
+        {
+          "name": "Get Dispute Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/disputes/{{dispute_id}}" }
+          }
+        },
+        {
+          "name": "Supplier Responds to Dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{supplier_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/disputes/{{dispute_id}}/respond" },
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Our waybill shows 10 cartons were dispatched and signed for by your staff member Kemi at 2:15pm. We have a photo of the signed delivery note. We dispute the claim of only 8 cartons received.\"\n}" }
+          }
+        },
+        {
+          "name": "Admin Resolves Dispute (with balance adjustment)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/disputes/{{dispute_id}}/resolve" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution\": \"After reviewing both parties' evidence, admin has determined 2 cartons were short-delivered. A credit adjustment of ₦9,600 (2 x ₦4,800) has been applied to the retailer's account.\",\n  \"balance_adjustment\": 9600,\n  \"adjustment_type\": \"credit\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin Resolves Dispute (no adjustment)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/disputes/{{dispute_id}}/resolve" },
+            "body": { "mode": "raw", "raw": "{\n  \"resolution\": \"Evidence reviewed. Original delivery confirmed with signed waybill. No balance adjustment required. Case closed.\",\n  \"balance_adjustment\": 0\n}" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🔔 Notifications",
+      "item": [
+        {
+          "name": "Get All Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/notifications" }
+          }
+        },
+        {
+          "name": "Get Unread Only",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/notifications?unread=1" }
+          }
+        },
+        {
+          "name": "Mark One Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/notifications/1/read" }
+          }
+        },
+        {
+          "name": "Mark All Read",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/notifications/read-all" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📊 Analytics",
+      "item": [
+        {
+          "name": "Supplier Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/dashboard" }
+          }
+        },
+        {
+          "name": "Retailer Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/dashboard" }
+          }
+        },
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/dashboard" }
+          }
+        },
+        {
+          "name": "Credit Book (Supplier)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/credit-book" }
+          }
+        },
+        {
+          "name": "Overdue Report (Supplier)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/analytics/overdue" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🛡️ Guarantors",
+      "item": [
+        {
+          "name": "Add Guarantor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{retailer_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/guarantors" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"name\": \"Mr Chukwuemeka Obi\",\n  \"phone\": \"08033333333\",\n  \"relationship\": \"Business Partner\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List My Guarantors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{retailer_token}}" }],
+            "url": { "raw": "{{base_url}}/guarantors" }
+          }
+        },
+        {
+          "name": "Supplier Views Guarantors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplier_token}}" }],
+            "url": { "raw": "{{base_url}}/guarantors" }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "👑 Admin",
+      "item": [
+        {
+          "name": "List All Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/admin/users?role=retailer&page=1" }
+          }
+        },
+        {
+          "name": "Get Single User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/admin/users/{{retailer_id}}" }
+          }
+        },
+        {
+          "name": "Verify KYC",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/admin/users/{{retailer_id}}/kyc" },
+            "body": { "mode": "raw", "raw": "{\n  \"kyc_status\": \"verified\"\n}" }
+          }
+        },
+        {
+          "name": "Suspend User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/admin/users/{{retailer_id}}/status" },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"suspended\"\n}" }
+          }
+        },
+        {
+          "name": "Reactivate User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/admin/users/{{retailer_id}}/status" },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"active\"\n}" }
+          }
+        }
+      ]
+    }
+
+  ]
+}
